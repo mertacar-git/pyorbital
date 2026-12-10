@@ -221,7 +221,13 @@ class Orbital(object):
         return position[2]
 
     def get_position(self, utc_time, normalize=True):
-        """Get the cartesian position and velocity from the satellite."""
+        """Get the satellite's Cartesian position and velocity.
+
+        With normalize=True, return position in Earth radii and velocity in
+        Earth radii per minute, using the WGS72 equatorial radius.
+        With normalize=False, return position in kilometers and velocity in
+        kilometers per second.
+        """
         kep = self._sgdp4.propagate(utc_time)
         pos, vel = kep2xyz(kep)
 
@@ -232,7 +238,7 @@ class Orbital(object):
         return pos, vel
 
     def get_lonlatalt(self, utc_time):
-        """Calculate sublon, sublat and altitude of satellite.
+        """Return satellite longitude and latitude in degrees and altitude in kilometers.
 
         http://celestrak.com/columns/v02n03/
         """
@@ -277,6 +283,9 @@ class Orbital(object):
 
         Elevation is sampled once a minute to bracket the crossing, so a pass
         that begins and ends between two samples is not seen.
+
+        Observer longitude and latitude are in degrees east and north,
+        altitude is in kilometers, and the horizon elevation is in degrees.
         """
         passes = self.get_next_passes(utc_time, _HORIZON_SEARCH_HOURS, lon, lat, alt, horizon=horizon)
         if not passes:
@@ -294,6 +303,9 @@ class Orbital(object):
 
         Elevation is sampled once a minute to bracket the crossing, so a pass
         that begins and ends between two samples is not seen.
+
+        Observer longitude and latitude are in degrees east and north,
+        altitude is in kilometers, and the horizon elevation is in degrees.
         """
         elevation, crossings = self._scan_elevation(utc_time, _HORIZON_SEARCH_HOURS,
                                                     lon, lat, alt, horizon)
@@ -332,7 +344,7 @@ class Orbital(object):
         lat: Latitude of observer position on ground in degrees north
         alt: Altitude above sea-level (geoid) of observer position on ground in km
 
-        Return: (Azimuth, Elevation)
+        Return: (azimuth, elevation), both in degrees.
 
         """
         utc_time = dt2np(utc_time)
@@ -389,11 +401,11 @@ class Orbital(object):
 
         :utc_time: Observation time (datetime object)
         :length: Number of hours to find passes (int)
-        :lon: Longitude of observer position on ground (float)
-        :lat: Latitude of observer position on ground (float)
+        :lon: Longitude of observer position on ground in degrees east (float)
+        :lat: Latitude of observer position on ground in degrees north (float)
         :alt: Altitude above sea-level (geoid) in km of observer position on ground (float)
         :tol: precision of the result in seconds
-        :horizon: the elevation of horizon to compute risetime and falltime.
+        :horizon: Horizon elevation in degrees, used to compute rise and fall times.
 
         :return: [(rise-time, fall-time, max-elevation-time), ...]
 
